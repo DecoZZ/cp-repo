@@ -6,6 +6,18 @@
   <meta name="description" content="轻量级 CP 关系记录与分享工具" />
   <meta name="theme-color" content="#F6F1E7" />
   <title>CP Repo</title>
+  <script>
+    (function () {
+      var parts = location.pathname.split("/").filter(Boolean);
+      var base =
+        location.hostname.endsWith("github.io") && parts.length > 0
+          ? "/" + parts[0] + "/"
+          : "./";
+      var el = document.createElement("base");
+      el.href = base;
+      document.head.appendChild(el);
+    })();
+  </script>
   <link rel="stylesheet" href="css/main.css" />
 </head>
 <body>

@@ -67,6 +67,7 @@ function renderHome() {
     <button class="btn btn--primary btn--block btn--dashed" data-action="new-ip">
       + 新建 IP
     </button>
+    ${uiState.modal ? renderModal() : ""}
   `;
 }
 
@@ -157,7 +158,7 @@ function renderIPDetail() {
         : ""
     }
 
-    ${uiState.modal ? renderModal(ip) : ""}
+    ${uiState.modal ? renderModal() : ""}
   `;
 }
 
@@ -199,9 +200,8 @@ function renderCPItem(ipId, cp) {
   `;
 }
 
-function renderModal(ip) {
+function renderModal() {
   const { type } = uiState.modal;
-  const chars = getCharacters(ip.id);
 
   if (type === "new-ip") {
     return `
@@ -220,6 +220,11 @@ function renderModal(ip) {
       </div>
     `;
   }
+
+  const ip = getCurrentIP();
+  if (!ip) return "";
+
+  const chars = getCharacters(ip.id);
 
   if (type === "add-character") {
     return `
