@@ -205,7 +205,8 @@ function renderModal() {
 
   if (type === "new-ip") {
     return `
-      <div class="overlay" data-action="close-modal">
+      <div class="overlay">
+        <div class="overlay__backdrop" data-action="close-modal" aria-hidden="true"></div>
         <div class="panel" data-stop-propagation>
           <div class="panel-title">新建 IP</div>
           <div class="form-group">
@@ -228,7 +229,8 @@ function renderModal() {
 
   if (type === "add-character") {
     return `
-      <div class="overlay" data-action="close-modal">
+      <div class="overlay">
+        <div class="overlay__backdrop" data-action="close-modal" aria-hidden="true"></div>
         <div class="panel" data-stop-propagation>
           <div class="panel-title">新增角色</div>
           <div class="form-group">
@@ -250,7 +252,8 @@ function renderModal() {
       .join("");
 
     return `
-      <div class="overlay" data-action="close-modal">
+      <div class="overlay">
+        <div class="overlay__backdrop" data-action="close-modal" aria-hidden="true"></div>
         <div class="panel" data-stop-propagation>
           <div class="panel-title">新增 CP</div>
           <div class="form-group">
@@ -319,6 +322,18 @@ function syncPreferOptions() {
 }
 
 function setupModalInteractions() {
+  const panel = document.querySelector(".panel[data-stop-propagation]");
+  if (panel) {
+    const stopPanelBubble = (e) => {
+      const actionEl = e.target.closest("[data-action]");
+      if (!actionEl || !panel.contains(actionEl)) {
+        e.stopPropagation();
+      }
+    };
+    panel.addEventListener("click", stopPanelBubble);
+    panel.addEventListener("touchstart", stopPanelBubble, { passive: true });
+  }
+
   document.querySelectorAll(".form-input, .form-textarea").forEach((field) => {
     field.addEventListener("focus", () => {
       setTimeout(() => {
@@ -354,8 +369,12 @@ function closeModal() {
 }
 
 app.addEventListener("click", (e) => {
-  if (e.target.closest("[data-stop-propagation]") && !e.target.closest("[data-action]")) {
-    return;
+  const panel = e.target.closest(".panel[data-stop-propagation]");
+  if (panel) {
+    const actionEl = e.target.closest("[data-action]");
+    if (!actionEl || !panel.contains(actionEl)) {
+      return;
+    }
   }
 
   const target = e.target.closest("[data-action]");
