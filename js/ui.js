@@ -67,6 +67,7 @@ function renderHome() {
     <button class="btn btn--primary btn--block btn--dashed" data-action="new-ip">
       + 新建 IP
     </button>
+    ${uiState.modal ? renderModal() : ""}
   `;
 }
 
@@ -157,7 +158,7 @@ function renderIPDetail() {
         : ""
     }
 
-    ${uiState.modal ? renderModal(ip) : ""}
+    ${uiState.modal ? renderModal() : ""}
   `;
 }
 
@@ -199,9 +200,8 @@ function renderCPItem(ipId, cp) {
   `;
 }
 
-function renderModal(ip) {
+function renderModal() {
   const { type } = uiState.modal;
-  const chars = getCharacters(ip.id);
 
   if (type === "new-ip") {
     return `
@@ -209,8 +209,8 @@ function renderModal(ip) {
         <div class="panel" data-stop-propagation>
           <div class="panel-title">新建 IP</div>
           <div class="form-group">
-            <label class="form-label">IP 名称</label>
-            <input class="form-input" id="modal-input" placeholder="例如：原神、咒术回战…" autofocus />
+            <label class="form-label" for="modal-input">IP 名称</label>
+            <input class="form-input" id="modal-input" type="text" enterkeyhint="done" placeholder="例如：原神、咒术回战…" autocomplete="off" />
           </div>
           <div class="panel-actions">
             <button class="btn" data-action="close-modal">取消</button>
@@ -221,14 +221,19 @@ function renderModal(ip) {
     `;
   }
 
+  const ip = getCurrentIP();
+  if (!ip) return "";
+
+  const chars = getCharacters(ip.id);
+
   if (type === "add-character") {
     return `
       <div class="overlay" data-action="close-modal">
         <div class="panel" data-stop-propagation>
           <div class="panel-title">新增角色</div>
           <div class="form-group">
-            <label class="form-label">角色名</label>
-            <input class="form-input" id="modal-input" placeholder="输入角色名称" autofocus />
+            <label class="form-label" for="modal-input">角色名</label>
+            <input class="form-input" id="modal-input" type="text" enterkeyhint="done" placeholder="输入角色名称" autocomplete="off" />
           </div>
           <div class="panel-actions">
             <button class="btn" data-action="close-modal">取消</button>
@@ -249,20 +254,22 @@ function renderModal(ip) {
         <div class="panel" data-stop-propagation>
           <div class="panel-title">新增 CP</div>
           <div class="form-group">
-            <label class="form-label">角色 A</label>
+            <label class="form-label" for="modal-char-a">角色 A</label>
             <select class="form-select" id="modal-char-a">${options}</select>
           </div>
           <div class="form-group">
-            <label class="form-label">角色 B</label>
+            <label class="form-label" for="modal-char-b">角色 B</label>
             <select class="form-select" id="modal-char-b">${options}</select>
           </div>
           <div class="form-group">
-            <label class="form-label">主动方偏好（可选）</label>
-            <input class="form-input" id="modal-prefer" placeholder="例如：A攻 / B受" />
+            <label class="form-label" for="modal-prefer">主动方（可选）</label>
+            <select class="form-select" id="modal-prefer">
+              <option value="">不选</option>
+            </select>
           </div>
           <div class="form-group">
-            <label class="form-label">CP 评语</label>
-            <textarea class="form-textarea" id="modal-comment" placeholder="写点什么…"></textarea>
+            <label class="form-label" for="modal-comment">CP 评语</label>
+            <textarea class="form-textarea" id="modal-comment" enterkeyhint="done" placeholder="写点什么…"></textarea>
           </div>
           <div class="panel-actions">
             <button class="btn" data-action="close-modal">取消</button>
@@ -282,12 +289,62 @@ function escapeHtml(str) {
   return div.innerHTML;
 }
 
+function syncPreferOptions() {
+  const selectA = document.getElementById("modal-char-a");
+  const selectB = document.getElementById("modal-char-b");
+  const prefer = document.getElementById("modal-prefer");
+  const ip = getCurrentIP();
+  if (!selectA || !selectB || !prefer || !ip) return;
+
+  const aId = selectA.value;
+  const bId = selectB.value;
+  const previous = prefer.value;
+  const options = [`<option value="">不选</option>`];
+
+  if (aId) {
+    options.push(
+      `<option value="${aId}">${escapeHtml(charName(ip.id, aId))}</option>`
+    );
+  }
+  if (bId && bId !== aId) {
+    options.push(
+      `<option value="${bId}">${escapeHtml(charName(ip.id, bId))}</option>`
+    );
+  }
+
+  prefer.innerHTML = options.join("");
+  if (previous === aId || previous === bId) {
+    prefer.value = previous;
+  }
+}
+
+function setupModalInteractions() {
+  document.querySelectorAll(".form-input, .form-textarea").forEach((field) => {
+    field.addEventListener("focus", () => {
+      setTimeout(() => {
+        field.scrollIntoView({ block: "center", behavior: "smooth" });
+      }, 300);
+    });
+  });
+
+  const charA = document.getElementById("modal-char-a");
+  const charB = document.getElementById("modal-char-b");
+  if (charA && charB) {
+    charA.addEventListener("change", syncPreferOptions);
+    charB.addEventListener("change", syncPreferOptions);
+    syncPreferOptions();
+  }
+}
+
 function openModal(type) {
   uiState.modal = { type };
   render();
   requestAnimationFrame(() => {
+    setupModalInteractions();
     const input = document.getElementById("modal-input");
-    if (input) input.focus();
+    if (input) {
+      input.focus({ preventScroll: true });
+    }
   });
 }
 
@@ -410,7 +467,7 @@ app.addEventListener("click", (e) => {
       if (!ip) return;
       const a = document.getElementById("modal-char-a").value;
       const b = document.getElementById("modal-char-b").value;
-      const preferSide = document.getElementById("modal-prefer").value;
+      const preferId = document.getElementById("modal-prefer").value;
       const comment = document.getElementById("modal-comment").value;
 
       if (a === b) {
@@ -418,6 +475,7 @@ app.addEventListener("click", (e) => {
         return;
       }
 
+      const preferSide = preferId ? charName(ip.id, preferId) : "";
       const cp = addCP(ip.id, { a, b, preferSide, comment });
       if (!cp) {
         showToast("该 CP 已存在");
