@@ -413,12 +413,21 @@ body {
 .overlay {
   position: fixed;
   inset: 0;
-  background: rgba(74, 74, 74, 0.35);
   display: flex;
   align-items: flex-end;
   justify-content: center;
   z-index: 100;
   padding: 0;
+}
+
+.overlay__backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(74, 74, 74, 0.35);
+  border: none;
+  padding: 0;
+  margin: 0;
+  cursor: pointer;
 }
 
 @media (min-width: 480px) {
@@ -429,6 +438,8 @@ body {
 }
 
 .panel {
+  position: relative;
+  z-index: 1;
   background: var(--cream);
   border: 1px solid var(--border);
   border-radius: var(--radius) var(--radius) 0 0;
@@ -437,6 +448,7 @@ body {
   max-width: 480px;
   max-height: 90dvh;
   overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
 }
 
 @media (min-width: 480px) {
